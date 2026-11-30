@@ -555,6 +555,7 @@ def test_version_flag_prints_the_version(capsys: pytest.CaptureFixture[str]) -> 
             "bearer_token_cache_file",
             Path("bearer-token.json"),
         ),
+        (["--base-url", "https://example.test"], "base_url", "https://example.test"),
         (["--timeout", "12"], "timeout", 12.0),
         (["--quiet"], "quiet", True),
         (["--no-color"], "no_color", True),
@@ -1151,10 +1152,12 @@ def test_main_executes_a_command(
     session = StubSession(make_response({"ok": True}))
     client = GarminPersonalApiClient("unused", session=session)
     client_tokens: list[str] = []
+    client_options: list[dict[str, Any]] = []
 
     class StubClient:
         def __init__(self, bearer_token: str, **kwargs: Any) -> None:
             client_tokens.append(bearer_token)
+            client_options.append(kwargs)
 
         def __enter__(self) -> GarminPersonalApiClient:
             return client
@@ -1172,6 +1175,8 @@ def test_main_executes_a_command(
             "personal-key",
             "--bearer-token-cache-file",
             str(cache_file),
+            "--base-url",
+            "https://example.test",
             "daily-summaries",
             "--start-date",
             "2026-08-24",
@@ -1182,7 +1187,9 @@ def test_main_executes_a_command(
 
     assert exit_code == 0
     assert authenticators[0].options["bearer_token_cache_file"] == cache_file
+    assert authenticators[0].options["base_url"] == "https://example.test"
     assert client_tokens == ["token-1"]
+    assert client_options[0]["base_url"] == "https://example.test"
     [(_, url, kwargs)] = session.calls
     assert url.endswith("/usersummary-service/v2/dailysummaries")
     assert kwargs["params"] == {"startDate": "2026-08-24", "endDate": "2026-08-24"}

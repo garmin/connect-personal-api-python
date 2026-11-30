@@ -288,11 +288,14 @@ with GarminPersonalApiClient(my_app_token_provider.get_token()) as client:
 
 ### Configuration
 
-Both classes accept an optional `requests.Session` and can be used as context
-managers or closed explicitly.
+To use Personal API on the China data center, pass
+`base_url="https://personal.connectapi.garmin.cn"` to both
+`PersonalApiAuthenticator` and `GarminPersonalApiClient` (or use
+`--base-url` in the CLI). Otherwise, no base URL configuration is needed.
 
-Request activity is logged at `INFO` to the `garmin_personal_api` logger.
-Configure Python logging to see it.
+Both classes also accept an optional `requests.Session` and can be used as
+context managers or closed explicitly. Request activity is logged at `INFO` to
+the `garmin_personal_api` logger. Configure Python logging to see it.
 
 ### Downloading activity files
 
