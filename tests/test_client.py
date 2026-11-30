@@ -28,7 +28,6 @@ from garmin_personal_api import (
     GarminPersonalApiError,
     HttpError,
 )
-from garmin_personal_api.constants import BASE_URL_ENV_VAR
 
 from .helpers import StubSession, make_response
 
@@ -507,10 +506,20 @@ def test_http_errors_include_status_and_response_body(status_code: int) -> None:
     assert "try later" in str(raised.value)
 
 
-def test_base_url_can_be_overridden_by_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(BASE_URL_ENV_VAR, "https://example.test/")
+def test_base_url_can_be_set_explicitly() -> None:
+    session = StubSession(make_response({"ok": True}))
 
-    assert GarminPersonalApiClient("token").base_url == "https://example.test"
+    client = GarminPersonalApiClient(
+        "token", base_url=" https://explicit.example.test/ ", session=session
+    )
+    client.get("/custom-service/resource")
+
+    assert client.base_url == "https://explicit.example.test"
+    assert session.calls[0][1] == "https://explicit.example.test/custom-service/resource"
+
+
+def test_base_url_defaults_to_worldwide_data_center() -> None:
+    assert GarminPersonalApiClient("token").base_url == DEFAULT_BASE_URL
 
 
 def test_context_manager_closes_the_session() -> None:

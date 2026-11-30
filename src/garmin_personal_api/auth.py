@@ -30,7 +30,6 @@ import requests
 
 from ._credentials import _require_nonempty_key, _warn_if_readable_by_others
 from .constants import (
-    BASE_URL_ENV_VAR,
     DEFAULT_BASE_URL,
     DEFAULT_BEARER_TOKEN_CACHE_FILE,
     DEFAULT_TIMEOUT_SECONDS,
@@ -61,6 +60,7 @@ class PersonalApiAuthenticator:
     def __init__(
         self,
         *,
+        base_url: str | None = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         session: requests.Session | None = None,
         bearer_token_cache_file: str | Path = DEFAULT_BEARER_TOKEN_CACHE_FILE,
@@ -68,7 +68,7 @@ class PersonalApiAuthenticator:
     ) -> None:
         if timeout <= 0:
             raise GarminPersonalApiError("timeout must be greater than zero")
-        self.base_url = os.environ.get(BASE_URL_ENV_VAR, DEFAULT_BASE_URL).rstrip("/")
+        self.base_url = (base_url or DEFAULT_BASE_URL).strip().rstrip("/")
         self.timeout = timeout
         self._session = session or requests.Session()
         self.bearer_token_cache_file = Path(bearer_token_cache_file).expanduser()
@@ -99,7 +99,7 @@ class PersonalApiAuthenticator:
                 "An API key string is required; use resolve_api_key() to discover one."
             )
         key = _require_nonempty_key(api_key, "the explicit API key")
-        # Cached tokens are only reused for the same API key and environment.
+        # Cached tokens are only reused for the same API key and base URL.
         fingerprint = hashlib.sha256(f"{self.base_url}\0{key}".encode()).hexdigest()
         if not force_refresh:
             cached_token = self._read_cached_token(fingerprint)

@@ -20,6 +20,5 @@ DEFAULT_BASE_URL = "https://personal.connectapi.garmin.com"
 DEFAULT_API_KEY_FILE = Path("~/.config/garmin/connect-personal-api-key")
 DEFAULT_BEARER_TOKEN_CACHE_FILE = Path("~/.config/garmin/connect-personal-api-bearer-token.json")
 DEFAULT_API_KEY_ENV_VAR = "GARMIN_PERSONAL_API_KEY"
-BASE_URL_ENV_VAR = "GARMIN_PERSONAL_API_BASE_URL"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"

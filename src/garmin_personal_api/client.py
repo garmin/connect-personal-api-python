@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import date
@@ -28,7 +27,7 @@ from urllib.parse import urlencode
 
 import requests
 
-from .constants import BASE_URL_ENV_VAR, DEFAULT_BASE_URL, DEFAULT_TIMEOUT_SECONDS
+from .constants import DEFAULT_BASE_URL, DEFAULT_TIMEOUT_SECONDS
 from .errors import GarminPersonalApiError, HttpError
 
 JsonValue = dict[str, Any] | list[Any] | str | int | float | bool | None
@@ -46,6 +45,7 @@ class GarminPersonalApiClient:
         self,
         bearer_token: str,
         *,
+        base_url: str | None = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         session: requests.Session | None = None,
         activity_types_cache_ttl: float = 48 * 60 * 60,
@@ -56,7 +56,7 @@ class GarminPersonalApiClient:
             raise GarminPersonalApiError(
                 "activity_types_cache_ttl must be a finite, non-negative number of seconds"
             )
-        self.base_url = os.environ.get(BASE_URL_ENV_VAR, DEFAULT_BASE_URL).rstrip("/")
+        self.base_url = (base_url or DEFAULT_BASE_URL).strip().rstrip("/")
         self.timeout = timeout
         self._session = session or requests.Session()
         self._activity_types_cache_ttl = activity_types_cache_ttl

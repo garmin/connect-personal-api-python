@@ -33,7 +33,7 @@ from garmin_personal_api import (
     resolve_api_key,
 )
 from garmin_personal_api.api_keys import resolve_api_key as module_resolve_api_key
-from garmin_personal_api.constants import BASE_URL_ENV_VAR, TOKEN_PATH
+from garmin_personal_api.constants import TOKEN_PATH
 
 from .helpers import StubSession, make_response
 
@@ -58,10 +58,12 @@ def _authenticator(
     session: StubSession,
     *,
     timeout: float = 30,
+    base_url: str | None = None,
 ) -> PersonalApiAuthenticator:
     return PersonalApiAuthenticator(
         session=session,
         timeout=timeout,
+        base_url=base_url,
         bearer_token_cache_file=tmp_path / "bearer-token-cache.json",
         clock=lambda: NOW,
     )
@@ -187,6 +189,22 @@ def test_key_file_warns_and_continues_for_insecure_permissions(
     assert "chmod 600" in caplog.text
 
 
+def test_explicit_base_url_is_used(tmp_path: Path) -> None:
+    access_token = _jwt({"exp": NOW + 2 * HOUR})
+    session = StubSession(_token_response(access_token))
+    authenticator = PersonalApiAuthenticator(
+        base_url="https://explicit.example.test/",
+        session=session,
+        bearer_token_cache_file=tmp_path / "bearer-token-cache.json",
+        clock=lambda: NOW,
+    )
+
+    authenticator.obtain_token("key")
+
+    assert authenticator.base_url == "https://explicit.example.test"
+    assert session.calls[0][1] == f"https://explicit.example.test{TOKEN_PATH}"
+
+
 def test_token_exchange_returns_the_jwt_and_its_expiration(tmp_path: Path) -> None:
     access_token = _jwt({"exp": NOW + 2 * HOUR})
     session = StubSession(_token_response(f"{access_token}\n"))
@@ -295,19 +313,18 @@ def test_cached_token_is_reused_until_the_refresh_window(
     ],
 )
 def test_cache_is_bound_to_key_and_base_url(
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     second_key: str,
     second_base_url: str,
 ) -> None:
     first_token = _jwt({"exp": NOW + 2 * HOUR})
     second_token = _jwt({"exp": NOW + 3 * HOUR})
-    monkeypatch.setenv(BASE_URL_ENV_VAR, "https://one.example")
-    _authenticator(tmp_path, StubSession(_token_response(first_token))).obtain_token("key")
-    monkeypatch.setenv(BASE_URL_ENV_VAR, second_base_url)
+    _authenticator(
+        tmp_path, StubSession(_token_response(first_token)), base_url="https://one.example"
+    ).obtain_token("key")
     session = StubSession(_token_response(second_token))
 
-    token = _authenticator(tmp_path, session).obtain_token(second_key)
+    token = _authenticator(tmp_path, session, base_url=second_base_url).obtain_token(second_key)
 
     assert token.access_token == second_token
     assert len(session.calls) == 1

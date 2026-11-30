@@ -80,6 +80,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Bearer-token cache file (default: {DEFAULT_BEARER_TOKEN_CACHE_FILE}).",
     )
     parser.add_argument(
+        "--base-url",
+        metavar="URL",
+        help="Personal API base URL (default: worldwide data center).",
+    )
+    parser.add_argument(
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT_SECONDS,
@@ -242,6 +247,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with log_output:
             api_key = resolve_api_key(args.api_key, key_file=args.api_key_file)
             with PersonalApiAuthenticator(
+                base_url=args.base_url,
                 timeout=args.timeout,
                 bearer_token_cache_file=args.bearer_token_cache_file,
             ) as authenticator:
@@ -261,7 +267,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 0
-                with GarminPersonalApiClient(token.access_token, timeout=args.timeout) as client:
+                with GarminPersonalApiClient(
+                    token.access_token,
+                    base_url=args.base_url,
+                    timeout=args.timeout,
+                ) as client:
                     if interactive:
 
                         def refresh_token() -> None:
